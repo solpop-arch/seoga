@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title></title>
+<style>
+/*CSS*/
+html,body{height:100%}
+body{display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 12px;position:static}
+#back{flex:none;max-width:30%;overflow:hidden;text-overflow:ellipsis;justify-content:flex-start}
+#title{flex:1;min-width:0;margin:0 4px;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+#stage.dark{background:#000}
+#stage iframe{width:100%;height:100%;border:0;background:var(--card)}
+#stage video{max-width:100%;max-height:100%;width:100%;height:100%;background:#000}
+#stage img{max-width:100%;max-height:100%;object-fit:contain}
+#peek{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:min(320px,60%);border-radius:8px;overflow:hidden;background:#000;color:#fff;box-shadow:0 2px 16px rgba(0,0,0,.6);pointer-events:none}
+#stage #peek img{display:block;width:100%;max-width:none;max-height:none}
+#peek span{display:block;padding:4px;text-align:center;font:12px var(--mono)}
+#stage audio{width:min(560px,90%)}
+
+/* Reading */
+#stage.read{display:block;overflow:auto;background:var(--card)}
+article{margin:0 auto;padding:28px 20px 96px;font-size:var(--fs,16px);line-height:1.75;overflow-wrap:anywhere}
+article.prose{max-width:720px;word-break:keep-all}
+article.plain{white-space:pre-wrap}
+article.code{font-family:var(--mono);font-size:calc(var(--fs,16px) - 3px);line-height:1.6;white-space:pre;overflow-wrap:normal;overflow-x:auto}
+.cut{max-width:720px;margin:0 auto;padding:10px 20px;font-size:12px;color:var(--mute);border-bottom:1px solid var(--line)}
+.md h1,.md h2,.md h3,.md h4{line-height:1.35;margin:1.8em 0 .6em;font-weight:600;letter-spacing:-.01em}
+.md h1{font-size:1.6em;margin-top:0}
+.md h2{font-size:1.3em;padding-bottom:.3em;border-bottom:1px solid var(--line)}
+.md h3{font-size:1.12em}
+.md h4{font-size:1em}
+.md p,.md ul,.md ol,.md blockquote,.md pre,.md table{margin:0 0 1.1em}
+.md ul,.md ol{padding-left:1.4em}
+.md li{margin:.25em 0}
+.md a{color:var(--link);text-decoration:underline;text-underline-offset:2px}
+.md img{max-width:100%;height:auto;border-radius:6px}
+.md hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+.md blockquote{padding:.1em 0 .1em 1em;border-left:3px solid var(--line);color:var(--body)}
+.md code{font:.88em var(--mono);background:var(--inset);padding:.15em .35em;border-radius:4px}
+.md pre{background:var(--inset);padding:12px 14px;border-radius:8px;overflow-x:auto;line-height:1.55;word-break:normal;overflow-wrap:normal}
+.md pre code{background:none;padding:0}
+.md table{display:block;overflow-x:auto;border-collapse:collapse;font-size:.92em;word-break:normal}
+.md th,.md td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+.md th{background:var(--bg);font-weight:600}
+
+@media (max-width:560px){
+  .bar{flex-wrap:wrap}
+  #title{order:9;flex-basis:100%;margin:0;white-space:normal;overflow-wrap:anywhere}
+  #back{max-width:none;margin-right:auto}
+}
+@media print{
+  html,body{height:auto}
+  body{display:block}
+  .bar,.cut{display:none}
+  #stage,#stage.read{overflow:visible;background:none}
+  article{padding:0;max-width:none}
+}
+</style>
+<header class="bar">
+  <a class="btn" id="back" href="./"></a>
+  <h1 id="title"></h1>
+  <span class="num" id="pos"></span>
+  <a class="btn" id="prev" aria-label="Previous file">‹</a>
+  <a class="btn" id="next" aria-label="Next file">›</a>
+  <button class="btn" id="smaller" aria-label="Smaller text" hidden>A−</button>
+  <button class="btn" id="bigger" aria-label="Larger text" hidden>A+</button>
+  <button class="btn" id="subs" aria-pressed="false" hidden>Subtitles</button>
+  <button class="btn" id="rate" aria-label="Playback speed" hidden>1×</button>
+  <button class="btn" id="print" hidden>Print</button>
+  <span class="pair"><a class="btn" id="dl">Download</a><button class="btn" id="where" aria-label="Choose folder" title="Choose folder" hidden>▾</button></span>
+</header>
+<div id="stage"></div>
+<script>
+/*JS*/
+// Move settings saved under the former name (dataweb.)
+try {
+  for (const k of Object.keys(localStorage).filter(k => k.startsWith("dataweb."))) {
+    const to = "seoga." + k.slice(8);
+    if (localStorage.getItem(to) == null) localStorage.setItem(to, localStorage.getItem(k));
+    localStorage.removeItem(k);
+  }
+} catch (e) {}
+const D = __DATA__;
+const $ = s => document.querySelector(s);
+const at = D.near.findIndex(e => e.name === D.name);
+const stage = $("#stage");
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("seoga." + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("seoga." + k, JSON.stringify(v)); } catch (e) {} },
+};
+
+document.title = D.name;
+$("#title").textContent = D.name;
+$("#back").textContent = "‹ " + D.parent;
+$("#dl").href = D.href + "?dl";
+$("#pos").textContent = (at + 1) + " / " + D.near.length;
+for (const id of ["#pos", "#prev", "#next"]) $(id).hidden = D.near.length < 2;
+function step(id, e) {
+  const a = $(id);
+  if (e) a.href = e.href + "?view"; else a.setAttribute("aria-disabled", "true");
+}
+step("#prev", D.near[at - 1]);
+step("#next", D.near[at + 1]);
+
+// Video and audio: resume where playback stopped. Also feeds "Continue" on the start page
+function remember(m) {
+  const id = location.pathname, saved = (store.get("watch", {})[id] || {}).t || 0;
+  let last = 0;
+  const write = fn => { const all = store.get("watch", {}); fn(all); store.set("watch", all); };
+  m.addEventListener("loadedmetadata", () => { if (saved > 5 && saved < m.duration - 10) m.currentTime = saved; });
+  m.addEventListener("timeupdate", () => {
+    if (Math.abs(m.currentTime - last) < 5) return;
+    last = m.currentTime;
+    write(all => {
+      all[id] = { name: D.name, kind: D.kind, t: Math.floor(last), d: Math.floor(m.duration) || 0, at: Date.now() };
+      const old = Object.keys(all).sort((a, b) => all[b].at - all[a].at).slice(30);  // remember thirty at most
+      for (const k of old) delete all[k];
+    });
+  });
+  m.addEventListener("ended", () => write(all => { delete all[id]; }));
+}
+// Playback speed: each press takes the next step, and it is remembered
+function speed(m) {
+  const steps = [1, 1.25, 1.5, 2], b = $("#rate");
+  let r = store.get("rate", 1);
+  const apply = () => { m.playbackRate = r; b.textContent = r + "×"; };
+  m.addEventListener("loadedmetadata", apply);
+  b.onclick = () => { r = steps[(steps.indexOf(r) + 1) % steps.length]; store.set("rate", r); apply(); };
+  b.hidden = false; apply();
+}
+// Skipping and scrubbing: show the picture at the new position at once, before the video has caught up
+function peek(m) {
+  const box = document.createElement("div"), label = document.createElement("span");
+  box.id = "peek"; box.hidden = true;
+  box.append(label); stage.append(box);
+  let want = null, busy = false, hide;
+  const clock = s => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map(n => String(n).padStart(2, "0")).join(":");
+  // One request at a time; positions passed meanwhile are dropped, the latest is fetched next
+  async function next() {
+    if (busy) return;
+    busy = true;
+    while (want != null) {
+      const t = want, pic = new Image();
+      want = null;
+      pic.alt = ""; pic.src = D.href + "?frame=" + t.toFixed(1);
+      try { await pic.decode(); box.replaceChildren(pic, label); } catch (e) { box.replaceChildren(label); }
+    }
+    busy = false;
+    if (!m.seeking) later();
+  }
+  function later() { clearTimeout(hide); hide = setTimeout(() => { box.hidden = true; box.replaceChildren(label); }, 1200); }
+  m.addEventListener("seeking", () => {
+    if (!m.currentTime) return;
+    clearTimeout(hide);
+    label.textContent = clock(m.currentTime);
+    box.hidden = false; want = m.currentTime;
+    next();
+  });
+  m.addEventListener("seeked", () => { if (!busy) later(); });
+}
+// Subtitles: attach the srt/vtt from the same folder and remember whether they are on
+function subtitles(m) {
+  const tr = document.createElement("track"), b = $("#subs");
+  tr.kind = "subtitles"; tr.srclang = "und"; tr.label = "Subtitles"; tr.src = D.sub + "?vtt";
+  m.append(tr);
+  let on = store.get("subs", false);
+  const apply = () => { tr.track.mode = on ? "showing" : "hidden"; b.setAttribute("aria-pressed", String(on)); };
+  b.onclick = () => { on = !on; store.set("subs", on); apply(); };
+  b.hidden = false; apply();
+}
+
+const load = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
+
+// Text: Markdown is rendered, the rest gets a comfortable width. Large files show only their beginning
+async function read() {
+  const CAP = 1500000, big = D.size > CAP;
+  const art = document.createElement("article");
+  art.className = D.md ? "prose md" : D.prose ? "prose plain" : "code";
+  stage.classList.add("read");
+  let text;
+  try {
+    const r = await fetch(D.href, big ? { headers: { Range: "bytes=0-" + (CAP - 1) } } : {});
+    if (!r.ok) throw 0;
+    const buf = await r.arrayBuffer();
+    // UTF-8, else the legacy Korean encoding, else lenient UTF-8 (cut-off end, broken characters)
+    text = null;
+    for (const enc of ["utf-8", "euc-kr"]) {
+      try { text = new TextDecoder(enc, { fatal: true }).decode(buf); break; } catch (e) {}
+    }
+    if (text == null) text = new TextDecoder("utf-8").decode(buf);
+  } catch (e) { art.textContent = "Could not load the text"; stage.append(art); return; }
+  if (big) { const c = document.createElement("p"); c.className = "cut"; c.textContent = "This file is large, so only its beginning is shown. Use Download for all of it."; stage.append(c); }
+  if (D.md) {
+    await Promise.all([load(D.app + "marked/marked.umd.js"), load(D.app + "dompurify/purify.min.js")]);
+    const body = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "");  // leave out front matter
+    art.innerHTML = DOMPurify.sanitize(marked.parse(body, { gfm: true }));
+    for (const a of art.querySelectorAll("a[href]")) {
+      const h = a.getAttribute("href");
+      if (/^[a-z][a-z0-9+.-]*:/i.test(h)) { a.target = "_blank"; a.rel = "noopener"; }
+      else if (/\.(md|txt|pdf|mp4|mov|png|jpe?g)$/i.test(h)) a.setAttribute("href", h + "?view");  // neighbouring documents open here too
+    }
+  } else art.textContent = text;
+  stage.append(art);
+  highlight(art);
+}
+// Coming from a search (#q=terms): mark the terms and go to the first one
+function highlight(art) {
+  const m = /^#q=(.*)$/.exec(location.hash);
+  if (!m) return;
+  const terms = decodeURIComponent(m[1]).toLowerCase().split(/\s+/).filter(Boolean);
+  if (!terms.length) return;
+  const walk = document.createTreeWalker(art, NodeFilter.SHOW_TEXT), nodes = [];
+  while (walk.nextNode()) nodes.push(walk.currentNode);
+  let first = null, made = 0;
+  for (const node of nodes) {
+    let rest = node;
+    while (rest && made < 500) {
+      const low = rest.data.toLowerCase();
+      let hit = -1, len = 0;
+      for (const t of terms) { const i = low.indexOf(t); if (i >= 0 && (hit < 0 || i < hit)) { hit = i; len = t.length; } }
+      if (hit < 0) break;
+      const mid = rest.splitText(hit);
+      rest = mid.splitText(len);
+      const mark = document.createElement("mark");
+      mid.replaceWith(mark); mark.append(mid);
+      first = first || mark; made++;
+    }
+  }
+  if (first) first.scrollIntoView({ block: "center" });
+}
+function fontSize() {
+  let fs = store.get("fs", 16);
+  const apply = () => document.documentElement.style.setProperty("--fs", fs + "px");
+  for (const [id, d] of [["#smaller", -1], ["#bigger", 1]]) {
+    $(id).hidden = false;
+    $(id).onclick = () => { fs = Math.max(13, Math.min(24, fs + d)); store.set("fs", fs); apply(); };
+  }
+  apply();
+}
+
+if (D.kind === "pdf") {
+  // PDF.js shows PDFs whatever the browser settings are (and fetches only the pages needed from large files)
+  const f = document.createElement("iframe");
+  f.id = "pdf"; f.title = D.name;
+  f.src = D.app + "pdfjs/web/viewer.html?file=" + encodeURIComponent(new URL(D.href, location.href).pathname);
+  stage.append(f);
+  $("#print").hidden = false;
+} else if (D.kind === "video" || D.kind === "audio") {
+  const m = document.createElement(D.kind);
+  m.controls = true; m.autoplay = true; m.playsInline = true; m.src = D.href;
+  remember(m);
+  speed(m);
+  if (D.sub && D.kind === "video") subtitles(m);
+  if (D.frames) peek(m);
+  if (D.kind === "video") stage.classList.add("dark");
+  else m.addEventListener("ended", () => { const n = D.near[at + 1]; if (n && n.kind === "audio") location.href = n.href + "?view"; });
+  stage.append(m);
+} else if (D.kind === "text") {
+  fontSize();
+  read();
+  $("#print").hidden = false;
+} else {
+  const i = document.createElement("img");
+  i.src = D.href; i.alt = D.name;
+  stage.append(i);
+  $("#print").hidden = false;
+}
+
+// Download: the share sheet on iPhone and iPad, a folder chosen once in desktop Chrome and Edge (the button
+// next to it chooses another), the browser's download folder elsewhere
+const me = [{ name: D.name, href: D.href, size: D.size }];
+if (canShare(me)) {
+  $("#dl").onclick = async ev => { ev.preventDefault(); if (await share($("#dl"), me) === "no") plain(me[0]); };
+} else if (ios) {
+  $("#dl").onclick = () => { $("#dl").textContent = PLACE; setTimeout(() => { $("#dl").textContent = "Download"; }, 6000); };
+} else if (canPick) {
+  $("#where").hidden = false;
+  folderStore("readonly", kv => kv.get("folder")).then(showFolder, () => {});
+  $("#where").onclick = () => save($("#dl"), async () => me, true);
+  $("#dl").onclick = ev => { ev.preventDefault(); save($("#dl"), async () => me); };
+}
+// Printing: for PDFs, wait for the document and call PDF.js printing
+async function print() {
+  if (D.kind !== "pdf") return window.print();
+  if (ios) { if (await share($("#print"), me) === "no") location.href = D.href; return; }
+  const b = $("#print"), w = $("#pdf").contentWindow;
+  b.disabled = true; b.textContent = "Opening";
+  while (!(w.PDFViewerApplication && w.PDFViewerApplication.pdfDocument && w.PDFViewerApplication.pdfViewer.pagesCount))
+    await new Promise(ok => setTimeout(ok, 200));
+  b.disabled = false; b.textContent = "Print";
+  w.focus(); w.print();
+}
+$("#print").onclick = print;
+
+addEventListener("keydown", ev => {
+  if (D.kind === "video" || D.kind === "audio" || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  const a = ev.key === "ArrowLeft" ? $("#prev") : ev.key === "ArrowRight" ? $("#next") : null;
+  if (a && a.href) location.href = a.href;
+});
+</script>
+</html>

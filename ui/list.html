@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title></title>
+<style>
+/*CSS*/
+.wrap{max-width:960px;margin:0 auto;padding:0 16px}
+.bar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding-top:12px;padding-bottom:12px}
+#crumbs{flex:1 1 280px;min-width:0;color:var(--mute);overflow-wrap:anywhere}
+#crumbs a{color:var(--body);padding:4px 0}
+#crumbs a:hover{color:var(--ink)}
+#crumbs b{color:var(--ink);font-weight:600}
+#crumbs i{font-style:normal;margin:0 3px;color:var(--mute);opacity:.5}
+#q{flex:1 1 240px;max-width:360px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;-webkit-appearance:none;appearance:none}
+#q::placeholder{color:var(--mute)}
+#q:focus{outline:none;border-color:var(--ink)}
+main.wrap{padding-top:16px;padding-bottom:24px}
+#version{padding-bottom:24px;font:12px var(--mono);color:var(--mute);text-align:center}
+section{margin-bottom:24px;scroll-margin-top:72px}
+.cap{margin:0 0 8px 4px;font-size:12px;line-height:16px;font-weight:500;color:var(--mute)}
+.cap span{font-weight:400;margin-left:4px}
+.cap button{border:0;background:none;padding:0;margin-left:12px;font-size:12px;color:var(--link);cursor:pointer}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.head,.row{display:flex;align-items:center;gap:12px;padding:0 16px}
+.head{height:36px;border-bottom:1px solid var(--line);background:var(--bg)}
+.head button{border:0;background:none;padding:8px 0;font-size:12px;color:var(--mute);cursor:pointer}
+.head button[aria-sort]{color:var(--ink)}
+.c-name{flex:1;min-width:0;text-align:left}
+.c-size{width:64px;text-align:right}
+.c-date{width:112px;text-align:right}
+.rows{list-style:none;margin:0;padding:0}
+.row{position:relative;min-height:44px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row:hover{background:var(--inset)}
+.row a.c-name{display:flex;align-items:center;gap:10px;padding:10px 0}
+.row a.c-name::after{content:"";position:absolute;inset:0}
+.row svg{flex:none;width:16px;height:16px;color:var(--mute)}
+.row.dir svg{color:var(--body)}
+.row.dir .nm{font-weight:500}
+.nm{min-width:0;overflow-wrap:anywhere}
+.nm small{display:block;font-size:12px;line-height:16px;color:var(--mute)}
+.nm .snip{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:3px;font-size:13px;line-height:18px;color:var(--body)}
+.note{margin:8px 4px 0;font-size:12px;color:var(--mute)}
+.note button{border:0;background:none;padding:4px 0;font-size:12px;color:var(--link);cursor:pointer}
+.empty{padding:40px 16px;text-align:center;color:var(--mute)}
+#acts button{border:0;background:none;padding:4px 0;margin-left:16px;font-size:14px;color:var(--link);cursor:pointer}
+body:has(#foot>:not([hidden])){padding-bottom:72px}
+.drop main{outline:2px dashed var(--link);outline-offset:-4px;border-radius:8px}
+#foot{position:fixed;left:0;right:0;bottom:0;z-index:2;border-top:1px solid var(--line);background:var(--card)}
+#foot .wrap{display:flex;align-items:center;gap:12px;padding-top:10px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#count,#sent{flex:1;min-width:0;overflow-wrap:anywhere}
+.c-get{flex:none;width:36px;margin:0 -10px 0 -4px}
+button.c-get{position:relative;z-index:1;display:grid;place-items:center;height:44px;padding:0;border:0;background:none;cursor:pointer}
+button.c-get:hover svg{color:var(--link)}
+.picking .c-get{visibility:hidden}
+#save{min-width:88px;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#save:disabled{opacity:.35}
+.picking .row:not([data-key]){opacity:.4}
+.picking .row svg{display:none}
+.picking .row[data-key] a::before,.picking .tile a::before{content:"";flex:none;display:grid;place-items:center;width:20px;height:20px;box-sizing:border-box;border:1.5px solid var(--mute);border-radius:50%;font:700 12px/1 var(--mono);color:#fff}
+.picking .on a::before{content:"✓"!important;background:var(--link)!important;border-color:var(--link)!important}
+.picking .row.on{background:var(--inset)}
+.tile{position:relative}
+.picking .tile a::before{position:absolute;z-index:1;top:8px;right:8px;background:rgba(0,0,0,.35);border-color:#fff}
+.picking .tile.on img{opacity:.7}
+.tools{display:flex;justify-content:flex-end;margin:-4px 4px 8px}
+.tools button{border:0;background:none;padding:4px 0;font-size:12px;color:var(--link);cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px;list-style:none;margin:0;padding:0}
+.tile a{display:block}
+.tile .c-get{position:absolute;right:-6px;bottom:-14px;margin:0}
+.tile .c-get svg{width:16px;height:16px;color:var(--mute)}
+.tile a span{padding-right:30px}
+.tile img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border:1px solid var(--line);border-radius:6px;background:var(--inset)}
+.tile span{display:block;margin-top:6px;font-size:12px;line-height:16px;color:var(--body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:560px){
+  .c-date{display:none}
+  .wrap{padding:0 12px}
+  .head,.row{padding:0 12px}
+  #crumbs{flex-basis:0}
+  #q{flex-basis:100%;max-width:none;font-size:16px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+}
+</style>
+<header class="bar"><div class="wrap">
+  <nav id="crumbs" aria-label="Location"></nav>
+  <span id="acts"><button id="upload" hidden>Upload</button><button id="all" hidden>All</button><button id="select">Select</button></span>
+  <input id="files" type="file" multiple hidden>
+  <input id="q" type="search" placeholder="Search names and content" autocomplete="off" spellcheck="false" aria-label="Search names and content">
+</div></header>
+<main class="wrap" id="main" aria-live="polite"></main>
+<footer class="wrap" id="version"></footer>
+<div id="foot">
+<div id="sending" hidden><div class="wrap">
+  <span id="sent" aria-live="polite"></span><button class="btn" id="stop">Cancel</button>
+</div></div>
+<div id="picked" hidden><div class="wrap">
+  <span id="count" aria-live="polite"></span>
+  <span class="pair"><button class="btn" id="save">Save</button><button class="btn" id="where" aria-label="Choose folder" title="Choose folder" hidden>▾</button></span>
+</div></div>
+</div>
+<script>
+/*JS*/
+// Move settings saved under the former name (dataweb.)
+try {
+  for (const k of Object.keys(localStorage).filter(k => k.startsWith("dataweb."))) {
+    const to = "seoga." + k.slice(8);
+    if (localStorage.getItem(to) == null) localStorage.setItem(to, localStorage.getItem(k));
+    localStorage.removeItem(k);
+  }
+} catch (e) {}
+const D = __DATA__;
+const $ = s => document.querySelector(s);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const enc = encodeURIComponent;
+const count = (n, one, many = one + "s") => n + " " + (n === 1 ? one : many);
+const root = D.crumbs.length === 0;
+const main = $("#main");
+$("#version").textContent = "seoga " + D.version;
+const ICON = {
+  dir: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M1.75 4.25c0-.83.67-1.5 1.5-1.5h2.9l1.6 1.75h5c.83 0 1.5.67 1.5 1.5v5.75c0 .83-.67 1.5-1.5 1.5h-9.5c-.83 0-1.5-.67-1.5-1.5z"/></svg>',
+  get: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.5M4.75 7 8 10.25 11.25 7M3 13.25h10"/></svg>',
+  file: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M9.25 1.75h-4.5c-.83 0-1.5.67-1.5 1.5v9.5c0 .83.67 1.5 1.5 1.5h6.5c.83 0 1.5-.67 1.5-1.5v-7.5zM9.25 1.75v3.5h3.5"/></svg>',
+};
+
+function size(n) {
+  const u = ["B", "KB", "MB", "GB", "TB"];
+  let i = 0;
+  while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+  return (i === 0 || n >= 10 ? Math.round(n) : n.toFixed(1)) + u[i];
+}
+function date(t) {
+  const d = new Date(t * 1000), p = n => String(n).padStart(2, "0");
+  const md = p(d.getMonth() + 1) + "-" + p(d.getDate());
+  return d.getFullYear() === new Date().getFullYear() ? md + " " + p(d.getHours()) + ":" + p(d.getMinutes()) : d.getFullYear() + "-" + md;
+}
+function clock(s) {
+  const p = n => String(n).padStart(2, "0"), h = Math.floor(s / 3600);
+  return (h ? h + ":" + p(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ":" + p(Math.floor(s) % 60);
+}
+// Text with the search terms marked
+function marked(text, terms) {
+  const box = el("span", "snip"), low = text.toLowerCase();
+  let at = 0;
+  while (at < text.length) {
+    let hit = -1, len = 0;
+    for (const t of terms) { const i = low.indexOf(t, at); if (i >= 0 && (hit < 0 || i < hit)) { hit = i; len = t.length; } }
+    if (hit < 0 || !len) break;
+    box.append(text.slice(at, hit), el("mark", "", text.slice(hit, hit + len)));
+    at = hit + len;
+  }
+  box.append(text.slice(at));
+  return box;
+}
+
+// Breadcrumbs
+(function crumbs() {
+  const nav = $("#crumbs"), names = [D.title, ...D.crumbs];
+  names.forEach((name, i) => {
+    const up = names.length - 1 - i;
+    if (i) nav.append(" ", el("i", "", "/"), " ");  // spaces let the line break between names
+    if (up === 0) nav.append(el("b", "", name));
+    else { const a = el("a", "", name); a.href = "../".repeat(up); nav.append(a); }
+  });
+  document.title = names[names.length - 1];
+})();
+
+// Sorting: folders first, then by the chosen column
+let sort = { key: "name", asc: true };
+try { sort = Object.assign(sort, JSON.parse(localStorage.getItem("seoga.sort") || "{}")); } catch (e) {}
+function sorted(list) {
+  const s = sort.asc ? 1 : -1;
+  return [...list].sort((a, b) => (b.dir - a.dir) ||
+    s * (sort.key === "name" ? 0 : a[sort.key] - b[sort.key]) ||
+    (sort.key === "name" ? s : 1) * a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+}
+function head() {
+  const h = el("div", "head");
+  for (const [k, label, cls] of [["name", "Name", "c-name"], ["size", "Size", "c-size"], ["mtime", "Modified", "c-date"]]) {
+    const on = k === sort.key, b = el("button", cls, label + (on ? (sort.asc ? " ↑" : " ↓") : ""));
+    if (on) b.setAttribute("aria-sort", sort.asc ? "ascending" : "descending");
+    b.onclick = () => {
+      sort = { key: k, asc: sort.key === k ? !sort.asc : k === "name" };
+      try { localStorage.setItem("seoga.sort", JSON.stringify(sort)); } catch (e) {}
+      folder();
+    };
+    h.append(b);
+  }
+  h.append(el("span", "c-get"));
+  return h;
+}
+
+// Selecting: rows and tiles carry their address as the key, so a selection survives sorting and searching
+const chosen = new Map(), shown = new Map();
+let picking = false;
+function keyed(li, e) {
+  if (!e.href) return;  // "Continue" rows point to other folders by path
+  li.dataset.key = e.href; shown.set(e.href, e);
+  if (picking) mark(li);
+}
+function mark(li) {
+  const on = chosen.has(li.dataset.key), a = li.querySelector("a");
+  li.classList.toggle("on", picking && on);
+  if (a) { if (picking) { a.setAttribute("role", "checkbox"); a.setAttribute("aria-checked", String(on)); } else { a.removeAttribute("role"); a.removeAttribute("aria-checked"); } }
+}
+const visible = () => [...new Set([...main.querySelectorAll("[data-key]")].map(li => li.dataset.key))];
+function refresh() {
+  steps = null; relabel("Save");
+  document.body.classList.toggle("picking", picking);
+  main.querySelectorAll("[data-key]").forEach(mark);
+  $("#select").textContent = picking ? "Cancel" : "Select";
+  $("#all").hidden = !picking;
+  $("#upload").hidden = !D.upload || picking;
+  $("#picked").hidden = !picking && !single;
+  const list = single ? [single] : [...chosen.values()], dirs = list.filter(e => e.dir).length, files = list.length - dirs;
+  $("#count").textContent = [dirs && count(dirs, "folder"), files && count(files, "file")].filter(Boolean).join(", ") + (files && !dirs ? " · " + size(sum(list)) : "") || "Nothing selected";
+  if (single) $("#count").textContent = single.name + (single.dir ? "" : " · " + size(single.size));
+  $("#save").disabled = $("#where").disabled = !list.length;
+}
+function pickMode(on) { clearTimeout(closing); picking = on; single = null; chosen.clear(); refresh(); }
+$("#select").onclick = () => { if (!$("#save").dataset.busy) pickMode(!picking); };
+$("#all").onclick = () => {
+  const keys = visible(), every = keys.every(k => chosen.has(k));
+  for (const k of keys) every ? chosen.delete(k) : chosen.set(k, shown.get(k));
+  refresh();
+};
+main.addEventListener("click", ev => {
+  if (!picking || !ev.target.closest("a")) return;
+  ev.preventDefault();
+  const li = ev.target.closest("[data-key]"), k = li && li.dataset.key;
+  if (!k || $("#save").dataset.busy) return;
+  chosen.has(k) ? chosen.delete(k) : chosen.set(k, shown.get(k));
+  refresh();
+});
+// The server lists what is inside the chosen folders, and keeps the list for a ZIP
+async function expand(list) {
+  const r = await fetch("?pick", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(list.map(e => e.href)) });
+  if (!r.ok) throw 0;
+  const all = await r.json(), n = sum(all.files);
+  if (n > 2e9 && !confirm(count(all.files.length, "file") + ", " + size(n) + ". Save all of it?")) throw new DOMException("", "AbortError");
+  return all;
+}
+async function zip(list) {
+  say("Preparing");
+  try { location.href = "?zip=" + (await expand(list)).zip; say(ios ? PLACE : "Started"); finish(4000); }
+  catch (e) { e && e.name === "AbortError" ? finish(0) : say("Failed"); }
+}
+const say = text => { $("#save").textContent = text; };
+const relabel = text => { $("#save").dataset.label = text; say(text); };
+let closing;
+function finish(ms) { clearTimeout(closing); closing = setTimeout(() => single ? quiet() : pickMode(false), ms); }
+
+// The button on a row: the same bar, for this one entry
+let single = null;
+function getOne(e) { if ($("#save").dataset.busy) return; clearTimeout(closing); single = e; refresh(); store(false); }
+function quiet() { single = null; refresh(); }
+
+// iPhone and iPad: what is too large to share at once goes in steps, one tap each
+let steps = null;
+async function shareSteps(list) {
+  if (!steps) {
+    say("Preparing");
+    let files;
+    try { files = list.some(e => e.dir) ? (await expand(list)).files : list; }
+    catch (e) { return e && e.name === "AbortError" ? finish(0) : say("Failed"); }
+    const all = [];
+    let part = [];
+    for (const f of files) {
+      if (part.length && (part.length >= 100 || sum(part) + f.size > SHARE_MAX)) { all.push(part); part = []; }
+      part.push(f);
+    }
+    all.push(part);
+    if (all.length > 6) return zip(list);  // too many taps
+    steps = { all, at: 0 };
+    relabel("Save");
+  }
+  const part = steps.all[steps.at];
+  let how = await share($("#save"), part);
+  if (how === "no") {
+    if (part.length > 1) return zip(list);
+    plain(part[0]); how = "plain";
+  }
+  if (how === "closed") return single && finish(0);
+  if (how === "again") return;
+  if (++steps.at < steps.all.length) return relabel("Next (" + (steps.at + 1) + " of " + steps.all.length + ")");
+  if (how === "plain") say(PLACE);
+  finish(how === "plain" ? 6000 : 0);
+}
+async function store(again) {
+  const list = single ? [single] : [...chosen.values()], files = list.every(e => !e.dir);
+  if (canPick) {
+    const ok = await save($("#save"), async () => files ? list : (await expand(list)).files, again);
+    if (ok) finish(2000); else if (single) finish($("#save").textContent === "Save" ? 0 : 3000);
+  } else if (ios && navigator.canShare) shareSteps(list);
+  else if (files && list.length <= 10) {  // one by one; the browser may ask once whether that is fine
+    for (const f of list) {
+      const a = el("a"); a.href = f.href + "?dl"; a.download = ""; a.click();
+      await new Promise(ok => setTimeout(ok, 400));
+    }
+    say("Started"); finish(2000);
+  } else zip(list);
+}
+$("#save").onclick = () => store(false);
+if (canPick) {
+  $("#where").hidden = false;
+  folderStore("readonly", kv => kv.get("folder")).then(showFolder, () => {});
+  $("#where").onclick = () => store(true);
+}
+
+// One row. Links to e.link if set, otherwise to the page that suits its kind
+function row(e) {
+  const li = el("li", "row" + (e.dir ? " dir" : ""));
+  const a = el("a", "c-name");
+  keyed(li, e);
+  const viewer = e.kind;
+  a.href = e.link || e.href + (viewer ? "?view" : "");
+  a.insertAdjacentHTML("beforeend", e.dir ? ICON.dir : ICON.file);
+  const nm = el("span", "nm", e.name);
+  if (e.where || e.sub) nm.append(el("small", "", e.sub || e.where));
+  if (e.snip) nm.append(marked(e.snip, e.terms || []));
+  a.append(nm);
+  li.append(a);
+  li.append(el("span", "num c-size", e.dir || e.size == null ? "" : size(e.size)), el("span", "num c-date", date(e.mtime)));
+  if (e.href) li.append(getter(e));
+  return li;
+}
+function section(title, list, o = {}) {
+  const s = el("section");
+  if (title) { const h = el("h2", "cap", title); if (o.count) h.append(el("span", "", String(list.length))); s.append(h); }
+  const card = el("div", "card"), ul = el("ul", "rows");
+  if (o.head) card.append(head());
+  ul.append(...list.map(row));
+  if (!list.length) ul.append(el("li", "empty", o.empty || ""));
+  card.append(ul);
+  s.append(card);
+  if (o.note || o.more) {
+    const p = el("p", "note", o.note || "");
+    if (o.more) { const b = el("button", "", "Show more"); b.onclick = o.more; p.append(b); }
+    s.append(p);
+  }
+  return s;
+}
+// The arrow that downloads one entry
+function getter(e) {
+  const b = el("button", "c-get");
+  b.innerHTML = ICON.get; b.title = "Download"; b.setAttribute("aria-label", "Download " + e.name);
+  b.onclick = () => getOne(e);
+  return b;
+}
+
+// Images as a grid: at once in folders that are mostly images, otherwise on request
+function gallery(title, list) {
+  const s = el("section"), ul = el("ul", "grid");
+  if (title) { const h = el("h2", "cap", title); h.append(el("span", "", String(list.length))); s.append(h); }
+  for (const e of list) {
+    const li = el("li", "tile"), a = el("a"), img = el("img");
+    keyed(li, e);
+    a.href = e.href + "?view"; a.title = e.name;
+    img.loading = "lazy"; img.alt = ""; img.src = e.href + "?thumb";
+    a.append(img, el("span", "", e.name));
+    li.append(a, getter(e)); ul.append(li);
+  }
+  s.append(ul);
+  return s;
+}
+let images = D.entries.filter(e => e.kind === "image");
+const mostly = images.length >= 4 && images.length * 2 > D.entries.filter(e => !e.dir).length;
+let grid = mostly;
+try { if (mostly && localStorage.getItem("seoga.grid") === "false") grid = false; } catch (e) {}
+
+const get = async url => (await fetch(url)).json();
+
+// Start page only: unfinished video and audio (remembered by this device) that still exist, recently changed files
+async function watching() {
+  let all = {};
+  try { all = JSON.parse(localStorage.getItem("seoga.watch") || "{}"); } catch (e) {}
+  const open = Object.entries(all).filter(([, w]) => w.t > 30 && w.d - w.t > 30).sort((a, b) => b[1].at - a[1].at).slice(0, 12);
+  const here = await Promise.all(open.map(([path]) => fetch(path, { method: "HEAD" }).then(r => r.status !== 404, () => true)));
+  return open.filter((_, i) => here[i]).slice(0, 4)
+    .map(([path, w]) => ({ name: w.name, link: path + "?view", kind: w.kind, sub: clock(w.t) + " / " + clock(w.d), mtime: w.at / 1000 }));
+}
+const RECENT = 12;
+let recent = [], unfinished = [], recentMax = RECENT, everything = false;
+try { everything = localStorage.getItem("seoga.recent") === "all"; } catch (e) {}
+// Asks the server again and redraws if something changed: files come and go while a page stays open
+let asked = 0;
+async function reload() {
+  const mine = ++asked;
+  let now;
+  try {
+    now = await Promise.all([get("?json=1"), root ? get("?json=1&recent=" + recentMax + (everything ? "&all=1" : "")) : { entries: [] }, root ? watching() : []]);
+  } catch (e) { return; }
+  if (mine !== asked || picking || single) return;
+  const next = [now[0].entries, now[1].entries, now[2]];
+  if (JSON.stringify(next) === JSON.stringify([D.entries, recent, unfinished])) return;
+  [D.entries, recent, unfinished] = next;
+  images = D.entries.filter(e => e.kind === "image");
+  if (!q.value.trim()) folder();
+}
+// Says what is left out, with a button to change it
+function recentNote() {
+  const p = el("p", "note"), b = el("button", "", everything ? "Leave them out" : "Include them");
+  b.onclick = () => {
+    everything = !everything;
+    try { localStorage.setItem("seoga.recent", everything ? "all" : "some"); } catch (e) {}
+    reload();
+  };
+  p.append(everything ? "Including json, code, logs and other files of programs. " : "Without json, code, logs and other files of programs. ", b);
+  return p;
+}
+
+function folder() {
+  const dirs = D.entries.filter(e => e.dir).length, files = D.entries.length - dirs;
+  const total = D.entries.reduce((n, e) => n + e.size, 0);
+  const note = [dirs && count(dirs, "folder"), files && count(files, "file") + " · " + size(total)].filter(Boolean).join(" · ");
+  const parts = [];
+  if (root) {
+    if (unfinished.length) parts.push(section("Continue", unfinished));
+    const s = section("Recent", recent, { empty: "Nothing yet", more: recent.length >= recentMax && recentMax < 1000 && (() => { recentMax = recentMax === RECENT ? 60 : recentMax + 60; reload(); }) });
+    s.append(recentNote());
+    if (asked) parts.push(s);
+  }
+  const above = parts.length;  // give the folder list a title when something is above it
+  if (images.length) {
+    const t = el("div", "tools"), b = el("button", "", grid ? "Show as list" : "Show images as grid");
+    b.onclick = () => {
+      grid = !grid;
+      if (mostly) try { localStorage.setItem("seoga.grid", String(grid)); } catch (e) {}
+      folder();
+    };
+    t.append(b); parts.push(t);
+  }
+  if (grid) {  // folders, image grid, other files
+    const sub = D.entries.filter(e => e.dir), others = D.entries.filter(e => !e.dir && e.kind !== "image");
+    if (sub.length) parts.push(section("Folders", sorted(sub), { head: true }));
+    const g = gallery(sub.length || others.length ? "Images" : "", sorted(images));
+    parts.push(g);
+    if (others.length) parts.push(section("Files", sorted(others), { head: !sub.length, note }));
+    else g.append(el("p", "note", note));
+  } else parts.push(section(above ? "Folders" : "", sorted(D.entries), { head: true, empty: "This folder is empty", note }));
+  main.replaceChildren(...parts);
+  $("#select").hidden = !visible().length;
+}
+
+// Search: the server looks through names, then content, everywhere below this folder
+let seq = 0, timer;
+async function find(text) {
+  const mine = ++seq;
+  history.replaceState(null, "", text ? "?q=" + enc(text) : location.pathname);
+  if (!text) return folder();
+  const terms = text.toLowerCase().split(/\s+/).filter(Boolean);
+  let names;
+  try { names = await get("?json=1&q=" + enc(text)); } catch (e) { return; }
+  if (mine !== seq) return;
+  const more = "There are more. Add a word to narrow them down.";
+  main.replaceChildren(section("Names", names.entries, { count: true, empty: "No names contain “" + text + "”", note: names.truncated ? more : "" }));
+  $("#select").hidden = false;
+  let inside;
+  try { inside = await get("?json=1&text=1&q=" + enc(text)); } catch (e) { return; }
+  if (mine !== seq || !inside.entries.length) return;
+  const list = inside.entries.map(e => ({ ...e, terms, link: e.href + "?view#q=" + enc(text), sub: (e.where ? e.where + " · " : "") + count(e.count, "match", "matches") }));
+  if (!names.entries.length) main.replaceChildren();  // only content hits: drop the empty name section
+  const found = section("Content", list, { count: true, note: inside.truncated ? "Showing the newest " + list.length + ". " + more : "" });
+  if (names.entries.length > 8) {  // a shortcut to the content hits below a long list of names
+    const jump = el("button", "", "Content " + list.length + " ↓");
+    jump.onclick = () => found.scrollIntoView({ behavior: "smooth", block: "start" });
+    main.querySelector(".cap").append(jump);
+  }
+  main.append(found);
+}
+const q = $("#q");
+q.oninput = () => { clearTimeout(timer); timer = setTimeout(() => find(q.value.trim()), 150); };
+addEventListener("keydown", ev => {
+  if (ev.key === "/" && document.activeElement !== q) { ev.preventDefault(); q.focus(); q.select(); }
+  else if (ev.key === "Escape" && q.value) { q.value = ""; find(""); }
+});
+addEventListener("pageshow", ev => { if (ev.persisted) reload(); });  // coming back to a page the browser kept
+document.addEventListener("visibilitychange", () => { if (!document.hidden) reload(); });
+
+// Upload into this folder, in pieces: a lost connection costs one piece, and proxies need not hold a whole file
+const PIECE = 8e6;
+let sending = null;
+function post(url, body, onprogress) {
+  return new Promise((ok, no) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", url); x.setRequestHeader("Content-Type", "application/octet-stream");
+    x.upload.onprogress = ev => onprogress(ev.loaded);
+    x.onload = () => x.status === 200 ? ok(JSON.parse(x.responseText)) : no({ status: x.status, text: x.responseText });
+    x.onerror = () => no({ status: 0, text: "no connection" });
+    x.onabort = () => no({ stopped: true });
+    sending.x = x;
+    x.send(body);
+  });
+}
+async function sendFile(f, progress) {
+  const id = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, "0")).join("");
+  try {
+    for (let at = 0, done = null; !done;) {
+      const body = f.slice(at, at + PIECE);
+      for (let tries = 0; ; tries++) {
+        if (sending.stopped) throw { stopped: true };
+        try {
+          done = (await post("?upload=" + id + "&name=" + enc(f.name) + "&size=" + f.size + "&at=" + at, body, n => progress(at + Math.min(n, body.size)))).name;
+          break;
+        } catch (e) {  // tries again when the connection was lost, for example while the phone was locked
+          if (e.stopped || tries >= 5 || (e.status && e.status !== 502)) throw e;
+          await new Promise(ok => setTimeout(ok, 1000 * 2 ** tries));
+        }
+      }
+      at += body.size;
+    }
+  } catch (e) {
+    fetch("?upload=" + id + "&cancel", { method: "POST", headers: { "Content-Type": "application/octet-stream" } }).catch(() => {});
+    throw e;
+  }
+}
+async function upload(files) {
+  if (!files.length || sending) return;
+  const all = Math.max(files.reduce((n, f) => n + f.size, 0), 1), failed = [];
+  const stay = ev => ev.preventDefault();
+  let before = 0, n = 0, why = "";
+  sending = {};
+  addEventListener("beforeunload", stay);
+  $("#sending").hidden = false; $("#stop").textContent = "Cancel";
+  for (const f of files) {
+    n++;
+    const show = got => { $("#sent").textContent = Math.floor((before + got) / all * 100) + "% · " + (files.length > 1 ? n + "/" + files.length + " · " : "") + f.name; };
+    show(0);
+    try { await sendFile(f, show); }
+    catch (e) { if (sending.stopped) break; failed.push(f.name); why = e.text || "could not read the file"; }
+    before += f.size;
+  }
+  removeEventListener("beforeunload", stay);
+  const stopped = sending.stopped, saved = n - failed.length - (stopped ? 1 : 0);
+  sending = null;
+  $("#stop").textContent = "Close";
+  $("#sent").textContent = (stopped ? "Cancelled. " : "") + (saved || !stopped ? count(saved, "file") + " uploaded" : "") + (failed.length ? ". Failed: " + failed.join(", ") + " (" + why + ")" : "");
+  if (!failed.length) setTimeout(() => { if (!sending) $("#sending").hidden = true; }, 3000);
+  reload();
+}
+$("#stop").onclick = () => {
+  if (!sending) { $("#sending").hidden = true; return; }
+  sending.stopped = true;
+  if (sending.x) sending.x.abort();
+};
+if (D.upload) {
+  $("#upload").hidden = false;
+  $("#upload").onclick = () => $("#files").click();
+  $("#files").onchange = () => { upload([...$("#files").files]); $("#files").value = ""; };
+  const over = on => document.body.classList.toggle("drop", on);
+  addEventListener("dragover", ev => { if ([...ev.dataTransfer.types].includes("Files")) { ev.preventDefault(); over(true); } });
+  addEventListener("dragleave", ev => { if (!ev.relatedTarget) over(false); });
+  addEventListener("drop", ev => {
+    if (!ev.dataTransfer.files.length) return;
+    ev.preventDefault(); over(false);
+    const items = [...ev.dataTransfer.items].filter(i => i.kind === "file");
+    const files = items.filter(i => { const e = i.webkitGetAsEntry && i.webkitGetAsEntry(); return !e || e.isFile; }).map(i => i.getAsFile());
+    if (files.length < items.length) alert("Folders cannot be uploaded. Drop the files inside them.");
+    upload(files);
+  });
+}
+q.value = new URLSearchParams(location.search).get("q") || "";
+q.value ? find(q.value.trim()) : folder();
+if (root) reload();
+</script>
+</html>

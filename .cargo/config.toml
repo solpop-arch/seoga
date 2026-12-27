@@ -1,0 +1,3 @@
+# Intermediate build files go to one place shared by all working trees of this repository. Programs stay in each target/.
+[build]
+build-dir = "{cargo-cache-home}/build/seoga"
